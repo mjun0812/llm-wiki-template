@@ -278,7 +278,7 @@ def check_link_targets(file_links: FileLinks) -> list[Diagnostic]:
     return diagnostics
 
 
-def resolved_link_targets(path: Path, links: list[Link]) -> Iterator[Path]:
+def linked_file_ids(path: Path, links: list[Link]) -> Iterator[tuple[int, int]]:
     """Yield existing local targets of links in one Markdown file."""
     for link in links:
         if is_external_target(link.target):
@@ -288,7 +288,13 @@ def resolved_link_targets(path: Path, links: list[Link]) -> Iterator[Path]:
             continue
         resolved = resolve_target(path, target)
         if resolved is not None:
-            yield resolved
+            yield file_id(resolved)
+
+
+def file_id(path: Path) -> tuple[int, int]:
+    """A link and a directory entry can spell the same macOS filename in NFC and NFD."""
+    stat = path.stat()
+    return stat.st_dev, stat.st_ino
 
 
 def check_index_coverage(
@@ -307,13 +313,13 @@ def check_index_coverage(
     Returns:
         One diagnostic per wiki page missing from the index.
     """
-    indexed = set(resolved_link_targets(index_path, index_links))
+    indexed = set(linked_file_ids(index_path, index_links))
 
     diagnostics: list[Diagnostic] = []
     for page in sorted(wiki_root.rglob("*.md")):
         if page.name in {INDEX_FILENAME, CHANGELOG_FILENAME}:
             continue
-        if page.resolve() not in indexed:
+        if file_id(page) not in indexed:
             diagnostics.append(
                 Diagnostic(
                     path=page,
@@ -340,12 +346,12 @@ def check_unreferenced_sources(
     referenced = {
         target
         for file_links in wiki_links
-        for target in resolved_link_targets(file_links.path, file_links.links)
+        for target in linked_file_ids(file_links.path, file_links.links)
     }
 
     diagnostics: list[Diagnostic] = []
     for note in sorted(sources_root.rglob("*.md")):
-        if note.resolve() not in referenced:
+        if file_id(note) not in referenced:
             diagnostics.append(
                 Diagnostic(
                     path=note,
@@ -424,14 +430,14 @@ def run_checks(
 
 def print_source_coverage(wiki_root: Path, sources_root: Path) -> None:
     """Report source notes by their folder and Wiki references."""
-    topic_references: set[Path] = set()
-    map_references: set[Path] = set()
+    topic_references: set[tuple[int, int]] = set()
+    map_references: set[tuple[int, int]] = set()
     for page in collect_targets([], wiki_root):
         if page.name in {INDEX_FILENAME, CHANGELOG_FILENAME}:
             continue
         text = page.read_text(encoding="utf-8")
         references = map_references if is_source_map(text) else topic_references
-        references.update(resolved_link_targets(page, find_links(text)))
+        references.update(linked_file_ids(page, find_links(text)))
 
     counts_by_group: dict[str, dict[str, Counter[str]]] = {
         "通常": defaultdict(Counter),
@@ -446,7 +452,7 @@ def print_source_coverage(wiki_root: Path, sources_root: Path) -> None:
         topic_folders = folders[1:] if is_paper else folders
         topic = topic_folders[0] if topic_folders else "(直下)"
 
-        resolved = note.resolve()
+        resolved = file_id(note)
         if resolved in topic_references:
             status = topic_linked
         elif resolved in map_references:
