@@ -13,6 +13,8 @@ from __future__ import annotations
 import argparse
 import re
 import sys
+from collections import Counter, defaultdict
+from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
@@ -111,7 +113,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         "--sources",
         type=Path,
         default=Path("sources"),
-        help="Source root directory checked by --check-unreferenced.",
+        help="Source root directory used by --check-unreferenced and --coverage.",
     )
     parser.add_argument(
         "--check-unreferenced",
@@ -119,6 +121,17 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         help=(
             "Also report source notes that no wiki page links to (WIKI004). "
             "Enable this only when the wiki keeps a reference map covering every note."
+        ),
+    )
+    parser.add_argument(
+        "--coverage",
+        action="store_true",
+        help=(
+            "Also count source notes by topic and wiki link coverage: topic page, "
+            "source map only (frontmatter tag source-map), or unreferenced. "
+            "Scans all of --wiki except index.md and changelog.md. "
+            "Groups by the first directory under the source root, or under papers/ "
+            "for paper notes."
         ),
     )
     parser.add_argument(
@@ -265,6 +278,25 @@ def check_link_targets(file_links: FileLinks) -> list[Diagnostic]:
     return diagnostics
 
 
+def linked_file_ids(path: Path, links: list[Link]) -> Iterator[tuple[int, int]]:
+    """Yield existing local targets of links in one Markdown file."""
+    for link in links:
+        if is_external_target(link.target):
+            continue
+        target = strip_fragment(link.target)
+        if not target:
+            continue
+        resolved = resolve_target(path, target)
+        if resolved is not None:
+            yield file_id(resolved)
+
+
+def file_id(path: Path) -> tuple[int, int]:
+    """A link and a directory entry can spell the same macOS filename in NFC and NFD."""
+    stat = path.stat()
+    return stat.st_dev, stat.st_ino
+
+
 def check_index_coverage(
     wiki_root: Path, index_path: Path, index_links: list[Link]
 ) -> list[Diagnostic]:
@@ -281,22 +313,13 @@ def check_index_coverage(
     Returns:
         One diagnostic per wiki page missing from the index.
     """
-    indexed: set[Path] = set()
-    for link in index_links:
-        if is_external_target(link.target):
-            continue
-        target = strip_fragment(link.target)
-        if not target:
-            continue
-        resolved = resolve_target(index_path, target)
-        if resolved is not None:
-            indexed.add(resolved)
+    indexed = set(linked_file_ids(index_path, index_links))
 
     diagnostics: list[Diagnostic] = []
     for page in sorted(wiki_root.rglob("*.md")):
         if page.name in {INDEX_FILENAME, CHANGELOG_FILENAME}:
             continue
-        if page.resolve() not in indexed:
+        if file_id(page) not in indexed:
             diagnostics.append(
                 Diagnostic(
                     path=page,
@@ -320,21 +343,15 @@ def check_unreferenced_sources(
     Returns:
         One diagnostic per source note that no wiki page links to.
     """
-    referenced: set[Path] = set()
-    for file_links in wiki_links:
-        for link in file_links.links:
-            if is_external_target(link.target):
-                continue
-            target = strip_fragment(link.target)
-            if not target:
-                continue
-            resolved = resolve_target(file_links.path, target)
-            if resolved is not None:
-                referenced.add(resolved)
+    referenced = {
+        target
+        for file_links in wiki_links
+        for target in linked_file_ids(file_links.path, file_links.links)
+    }
 
     diagnostics: list[Diagnostic] = []
     for note in sorted(sources_root.rglob("*.md")):
-        if note.resolve() not in referenced:
+        if file_id(note) not in referenced:
             diagnostics.append(
                 Diagnostic(
                     path=note,
@@ -411,6 +428,72 @@ def run_checks(
     return diagnostics
 
 
+def print_source_coverage(wiki_root: Path, sources_root: Path) -> None:
+    """Report source notes by their folder and Wiki references."""
+    topic_references: set[tuple[int, int]] = set()
+    map_references: set[tuple[int, int]] = set()
+    for page in collect_targets([], wiki_root):
+        if page.name in {INDEX_FILENAME, CHANGELOG_FILENAME}:
+            continue
+        text = page.read_text(encoding="utf-8")
+        references = map_references if is_source_map(text) else topic_references
+        references.update(linked_file_ids(page, find_links(text)))
+
+    counts_by_group: dict[str, dict[str, Counter[str]]] = {
+        "通常": defaultdict(Counter),
+        "論文": defaultdict(Counter),
+    }
+    statuses = ("主題ページにリンクあり", "参照マップのみ", "未参照")
+    topic_linked, map_only, unreferenced = statuses
+    for note in collect_targets([], sources_root):
+        folders = note.relative_to(sources_root).parts[:-1]
+        is_paper = folders[:1] == ("papers",)
+        group = "論文" if is_paper else "通常"
+        topic_folders = folders[1:] if is_paper else folders
+        topic = topic_folders[0] if topic_folders else "(直下)"
+
+        resolved = file_id(note)
+        if resolved in topic_references:
+            status = topic_linked
+        elif resolved in map_references:
+            status = map_only
+        else:
+            status = unreferenced
+        counts_by_group[group][topic][status] += 1
+
+    print("区分", "トピック", "合計", *statuses, sep="\t")
+    for group, topics in counts_by_group.items():
+        total: Counter[str] = Counter()
+        for counts in topics.values():
+            total.update(counts)
+        for label, counts in [("合計", total), *sorted(topics.items())]:
+            print(group, label, sum(counts.values()), *(counts[s] for s in statuses), sep="\t")
+
+
+def is_source_map(text: str) -> bool:
+    """Look for the exact source-map tag in the frontmatter tags list."""
+    if not text.startswith("---\n"):
+        return False
+    end = re.search(r"^---[ \t]*$", text[4:], re.MULTILINE)
+    if end is None:
+        return False
+    frontmatter = text[4 : 4 + end.start()]
+    tags = re.search(r"^tags:[ \t]*(.*)$", frontmatter, re.MULTILINE)
+    if tags is None:
+        return False
+    value = tags.group(1).strip()
+    if value.startswith("[") and value.endswith("]"):
+        entries = re.findall(r'''[ \t]*("[^"]*"|'[^']*'|[^,]+)''', value[1:-1])
+    else:
+        entries = []
+        for line in frontmatter[tags.end():].splitlines()[1:]:
+            item = re.fullmatch(r"[ \t]*-[ \t]+(.+)", line)
+            if item is None:
+                break
+            entries.append(item.group(1))
+    return any(entry.strip() in {"source-map", '"source-map"', "'source-map'"} for entry in entries)
+
+
 def main(argv: list[str] | None = None) -> int:
     """Run the linter.
 
@@ -429,6 +512,9 @@ def main(argv: list[str] | None = None) -> int:
         check_unreferenced=args.check_unreferenced,
         jobs=args.jobs,
     )
+
+    if args.coverage:
+        print_source_coverage(args.wiki, args.sources)
 
     if not diagnostics:
         print(f"All checks passed ({len(targets)} file(s)).")
