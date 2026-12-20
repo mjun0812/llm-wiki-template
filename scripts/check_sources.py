@@ -12,6 +12,7 @@ Rules:
     SRC005  unexpanded-placeholder      a `{{...}}` template placeholder remains
     SRC006  invalid-filename            filename does not match `YYYY-MM-DD_slug.md`
     SRC007  created-mismatch            filename date does not match frontmatter `created`
+    SRC008  duplicate-candidate         title or source URL matches another file
 """
 
 from __future__ import annotations
@@ -47,7 +48,8 @@ RULES_TABLE = (
     "SRC004  empty-frontmatter-value     a checked frontmatter key has an empty value\n"
     "SRC005  unexpanded-placeholder      a `{{...}}` template placeholder remains\n"
     "SRC006  invalid-filename            filename does not match `YYYY-MM-DD_slug.md`\n"
-    "SRC007  created-mismatch            filename date does not match frontmatter `created`"
+    "SRC007  created-mismatch            filename date does not match frontmatter `created`\n"
+    "SRC008  duplicate-candidate         title or source URL matches another file"
 )
 
 
@@ -139,6 +141,11 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         type=int,
         default=None,
         help="Number of worker threads. Defaults to the Python default for ThreadPoolExecutor.",
+    )
+    parser.add_argument(
+        "--check-duplicates",
+        action="store_true",
+        help="Also report files with matching titles or source_url/canonical_url values.",
     )
     return parser.parse_args(argv)
 
@@ -338,6 +345,66 @@ def run_checks(
     return diagnostics
 
 
+def check_duplicate_candidates(paths: list[Path]) -> list[Diagnostic]:
+    """Find files that share a title or a source URL.
+
+    Args:
+        paths: Markdown file paths to compare.
+
+    Returns:
+        One SRC008 diagnostic per file with at least one earlier match.
+    """
+    seen: dict[tuple[str, str], Path] = {}
+    matches: dict[Path, dict[Path, set[str]]] = {}
+    match_lines: dict[Path, int] = {}
+
+    for path in paths:
+        frontmatter = parse_frontmatter(path)
+        if frontmatter.diagnostic is not None:
+            continue
+
+        for key in ("title", "canonical_url", "source_url"):
+            entry = frontmatter.entries.get(key)
+            if entry is None:
+                continue
+            line_number, value = entry
+            value = " ".join(value.split())
+            if not value:
+                continue
+
+            match_kind = "タイトル" if key == "title" else "URL"
+            normalized_value = value.casefold() if key == "title" else value
+            match_key = (match_kind, normalized_value)
+            earlier_path = seen.get(match_key)
+            if earlier_path is None:
+                seen[match_key] = path
+                continue
+            if earlier_path == path:
+                continue
+
+            matches.setdefault(path, {}).setdefault(earlier_path, set()).add(
+                match_kind
+            )
+            match_lines.setdefault(path, line_number)
+
+    diagnostics: list[Diagnostic] = []
+    for path, earlier_matches in sorted(matches.items()):
+        descriptions = []
+        for earlier_path, match_kinds in sorted(earlier_matches.items()):
+            kinds = "と".join(sorted(match_kinds))
+            descriptions.append(f"{kinds}が {earlier_path}")
+        diagnostics.append(
+            Diagnostic(
+                path=path,
+                line=match_lines[path],
+                code="SRC008",
+                message=f"重複候補: {', '.join(descriptions)}",
+            )
+        )
+
+    return diagnostics
+
+
 def main(argv: list[str] | None = None) -> int:
     """Run the linter.
 
@@ -351,6 +418,9 @@ def main(argv: list[str] | None = None) -> int:
     required_keys = required_keys_from_template(args.template)
     targets = collect_targets(args.paths)
     diagnostics = run_checks(targets, required_keys, jobs=args.jobs)
+    if args.check_duplicates:
+        diagnostics.extend(check_duplicate_candidates(targets))
+        diagnostics.sort(key=lambda d: (str(d.path), d.line, d.code))
 
     if not diagnostics:
         print(f"All checks passed ({len(targets)} file(s)).")
