@@ -166,7 +166,7 @@
 - `scripts/digest.py <topic_dir> [--strict-paper-check]`: `digest.json` の解説の引用を原文と照合する。
 - `scripts/to_inbox.py <topic_dir> <inbox_dir> --model <モデル名> [--force]`: 照合をやり直し、調査メモ・Gear 3 の原稿・引用した原文を Markdown で `<inbox_dir>` に書き出す。
   - 引用の一次出典は、引用の `origin`（`extracts.json`・`digest.json`）があればそれを、無ければ `fetch-log.jsonl` の `origin` を使う。「不明」なら「一次出典: 不明」と書き、元のページと同じ URL のときは何も書かない。
-- `scripts/dashboard.py [research_dir] [--runs runs.md]`: 調査の保存先（既定 `~/research`）を走査して、調べものの履歴のページ `index.html` を作る。ホームには区切った理由・原文を取得した媒体・たどった周の数の集計を表示し、左の一覧から各調査の詳細（論点・周・原文・文書へのリンク）を開ける。数字はフォルダの記録から数え、記録の無い所は「記録なし」と出す。文書の欄には、各調査に `insight.html`（洞察レポート。先頭に並ぶ）と `insight.md` があればそれも出し、束（`--bundle`）と配信（`--serve`）の対象にも入る。
+- `scripts/dashboard.py [research_dir] [--runs runs.md]`: 調査の保存先（既定は、実行した場所の `.tmp/research`）を走査して、調べものの履歴のページ `index.html` を作る。ホームには区切った理由・原文を取得した媒体・たどった周の数の集計を表示し、左の一覧から各調査の詳細（論点・周・原文・文書へのリンク）を開ける。数字はフォルダの記録から数え、記録の無い所は「記録なし」と出す。文書の欄には、各調査に `insight.html`（洞察レポート。先頭に並ぶ）と `insight.md` があればそれも出し、束（`--bundle`）と配信（`--serve`）の対象にも入る。
 - `scripts/dashboard.py [research_dir] --bundle <dir>`: 履歴のページと各調査の文書（洞察レポート `insight.html`・`insight.md`、`prisma-s.md`、`map.md`、`log.md`）だけを `<dir>` に写す。原文（`sources/`）や内部台帳（`candidates.jsonl`・`paywall-queue.json`・`access-config.json`）は写さない。入れたファイルの一覧を出す。出力した束（バンドル）には原文からの引用が入るため、公開の場所へは置かない。スマホで見る載せ方は検討中（下書き）。
 - `scripts/watch.py add|list|check`: RSS / Atom フィードを監視し、前回からの新着を出す。検索を使わないため費用はかからず結果も揺れない。`DOCTYPE`・`ENTITY` を含むフィードは安全のため読まない。フィードの指定先（URL 等）にタブや改行が含まれる場合は追加しない。
 

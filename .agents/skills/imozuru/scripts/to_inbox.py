@@ -27,7 +27,10 @@ import digest  # noqa: E402
 import ledger  # noqa: E402
 import report  # noqa: E402
 
-LOCAL_IMAGE = re.compile(r"(!\[[^\]\n]*\]\()(?!https?://|data:)([^)\s]+)")
+# Markdown の画像と、README などの HTML の <img>・<source>
+LOCAL_IMAGE = re.compile(r"""(!\[[^\]\n]*\]\(|<(?:img|source)\b[^>]*?\s(?:src|srcset)=["'])(?!https?://|data:)([^)"'\s]+)""")
+# map.md の「論文・資料」の欄の先頭に付く種類のマークと補足（references/gear1.md）
+TITLE_MARKS = re.compile(r"^〔[^〕]*〕\s*(?:(?:作例あり|測定あり|AI 補助|宣伝あり|自動字幕|（[^）]*）)\s*)*")
 
 
 def main() -> int:
@@ -77,16 +80,20 @@ class Sources:
         self.slug, self.today = slug, today
         self.fetched = {re.sub(r"^sources/", "", r["file"]): r
                         for r in digest.load_jsonl(topic / "fetch-log.jsonl") if r.get("status") == "OK" and r.get("file")}
+        self.titles = {}
+        for row in re.findall(r"^\|(.+)\|[ \t]*$", (topic / "map.md").read_text(encoding="utf-8"), re.M):
+            title, files, *_ = [c.strip() for c in row.split("|")] + [""]
+            for name in (n for group in report.file_groups(files) for n in group):
+                self.titles[name] = TITLE_MARKS.sub("", title)
         self.cited: dict[str, dict] = {}
 
     def cite(self, file: str) -> dict:
         if file not in self.cited:
             body = (self.src / file).read_text(encoding="utf-8", errors="replace")
-            heading = re.search(r"^# +(.+)$", body, re.M)
             published = str(self.fetched.get(file, {}).get("published") or "")
             created = published if re.fullmatch(r"\d{4}-\d{2}-\d{2}", published) else self.today
             self.cited[file] = {
-                "body": body, "title": heading.group(1).strip() if heading else Path(file).stem,
+                "body": body, "title": self.titles.get(file) or Path(file).stem,
                 "created": created, "published": published if published != report.UNKNOWN_META else "",
                 "url": report.source_url(self.src, file),
                 "name": f"{created}_{self.slug}-{slugify(str(Path(file).with_suffix('')))}.md"}

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""調べものの履歴を1枚のページ（index.html）にする。調査の置き場（既定 ~/research）を走査する。
+"""調べものの履歴を1枚のページ（index.html）にする。調査の置き場（既定 .tmp/research）を走査する。
 
 人が後から見返すためのページ。ホームには調査をまたいだ集計を3つだけ置き、左の一覧から調査を選ぶと
 その調査の詳細（調査の論点・周回・原文・文書へのリンク）が開く。
@@ -9,7 +9,7 @@
 
 使い方:
     dashboard.py [research_dir] [--runs runs.md] [--out index.html]
-        research_dir … 調査の置き場（既定 ~/research）。直下のフォルダを1件の調査として読む
+        research_dir … 調査の置き場（既定 .tmp/research）。直下のフォルダを1件の調査として読む
         --runs       … 回した記録の台帳（任意）。「調査を区切った理由」「感覚と合った？」の列を読む
         --out        … 書き出す先（既定 <research_dir>/index.html）
         --bundle DIR … ページと各調査の文書（洞察レポート・詳細レポート・抜き書き・map.md・log.md）だけを DIR に写す。
@@ -930,7 +930,7 @@ def main() -> int:
     if len(positional) > 1:
         print(f"位置引数が多すぎます: {' '.join(positional)}", file=sys.stderr)
         return 2
-    root = Path(positional[0] if positional else "~/research").expanduser()
+    root = Path(positional[0] if positional else ".tmp/research").expanduser()
     if not root.is_dir():
         print(f"調査の置き場が無い: {root}", file=sys.stderr)
         return 2
@@ -3141,7 +3141,7 @@ def guide_html(topics: list[dict]) -> str:
     claims = '<ul class="claims">' + "".join(f"<li>{status_chip(st)}<span>{esc(text)}</span></li>" for st, text in (
         ("根拠あり", "論点に原文の場所が付いています。"), ("一部のみ", "論点の一部にのみ原文が付いています。"),
         ("根拠なし", "探索したものの、原文が付いていません。"), ("未確認", "抜き書きが未作成のトピックで、地図の論点にまだ印がありません。"))) + "</ul>"
-    counts = (f"<ul><li>トピック: 調査の保存先（既定 <code>~/research</code>）直下のフォルダ1つを1件と数えます</li>"
+    counts = (f"<ul><li>トピック: 調査の保存先（既定 <code>.tmp/research</code>）直下のフォルダ1つを1件と数えます</li>"
               f"<li>原文: <code>sources/</code> のファイルを、拡張子を除いた名前で集計します（PDF とその文字起こしは1本）</li>"
               f"<li>周回数: <code>log.md</code> の「N周目」の見出しと検索の記録から集計します。0周目（地図作成）は含みません。{n}件中 {with_rounds}件に記録があります</li>"
               f"<li>取得元: <code>map.md</code> の原文の表の URL を、媒体ごとに集計します。ホームには上位{SHOWN_HOSTS}件を表示します。{n}件中 {with_hosts}件に記録があります</li>"

@@ -36,8 +36,8 @@ Gear 1 の間は `frontier.json` を作らず、昇格判定時に `scripts/fron
 
 ## 保存先（4層）
 
-作業用の保存先は `~/research/<話題>/` で、変更可否により4層に分ける。
-調査を終えたら `scripts/to_inbox.py` で、調査メモと引用した原文だけをリポジトリの `inbox/` へ書き出す。検索記録や台帳は作業用の保存先に残す。
+作業用の保存先 `<topic_dir>` は、リポジトリのルートの `.tmp/research/<話題>/` で、変更可否により4層に分ける。
+調査を終えたら `scripts/to_inbox.py` で、調査メモと引用した原文だけをリポジトリの `inbox/` へ書き出す。検索記録や台帳は作業用の保存先に残す。`.tmp/` はGitの管理外で、リポジトリの外には何も保存しない。
 
 - 層1（不変の原文） `sources/`・`fetch-log.jsonl`・`corpus.jsonl`。要約は置かない。
 - 層2（探索・台帳） `map.md`・`log.md`・`frontier.json`・`jobs/`・`ledger/`・`paper-checks.json`。

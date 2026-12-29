@@ -390,3 +390,6 @@ $RECYCLE.BIN/
 
 ### Node ###
 node_modules/
+
+### Agent working files ###
+/.tmp/
