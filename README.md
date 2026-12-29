@@ -27,6 +27,7 @@
 ## Skills
 
 - `research-to-inbox` — 与えたテーマをdeep researchして調査メモをinboxに作る
+- `imozuru` — 知らない分野を芋づる式に調べ、原文を `~/research/<話題>/` に集める ([MaryCache/imozuru](https://github.com/MaryCache/imozuru) v3.2.0、MIT License)
 - `web-to-inbox` — 公開WebページのURLを `scripts/web-to-markdown.mjs` でMarkdown化してinboxに保存する
 - `inbox-to-sources` — inboxのメモをsourcesへ取り込む
 - `source-to-wiki` — sourcesの原資料からwikiを更新する
