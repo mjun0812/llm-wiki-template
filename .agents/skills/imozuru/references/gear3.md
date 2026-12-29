@@ -232,7 +232,7 @@ python3 "<このスキルのフォルダ>/scripts/audit.py" verdict <topic_dir> 
 ## 出力（view.html）
 
 `view.py build` は検証済みの原稿・台帳・既存の `digest.json` から `view.html` を作り、大規模言語モデルは1回も呼ばない。
-既存の `report.html`・`digest.html`・`insight.html` は上書きせず、出力名に使うと断る。
+既存の `insight.html` は上書きせず、出力名に使うと断る。
 大きさは未圧縮2MiB・初期 DOM 1,500ノードを上限にし、超えるときは監査証跡を `view-audit.html` に分け、開示つきで出力する。
 学習ビューは既存の `digest.json` から必要なときだけ作り、Gear 3 では `--include-study` を付けたときに付き、クイズは `--include-quiz` を付けない限り出さない。
 
@@ -242,6 +242,13 @@ python3 "<このスキルのフォルダ>/scripts/view.py" build <topic_dir> --g
 ```
 
 原稿・台帳・原文由来の文字列は必ずエスケープし、URL は http(s) だけをリンクにして、書き手の生 HTML と生 SVG は出さない。
+
+`view.html` は手元で読むためのページで、成果は判定が `HARD_ERROR` でないことを確かめてから `inbox/` へ書き出す。
+`digest.json` と `extracts.json` も `references/output-formats.md` に沿って作っておく。
+
+```bash
+python3 "<このスキルのフォルダ>/scripts/to_inbox.py" <topic_dir> inbox --model <自分のモデル名>
+```
 
 ## 任意の機能
 

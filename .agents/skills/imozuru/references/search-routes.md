@@ -60,10 +60,10 @@ python3 scripts/ingest.py <sources_dir> --file <path> --origin <一次資料の 
 `--origin` と `--published` を `--inbox` と同時に指定すると、引数の誤りになる。
 `--file` で指定した値と `.meta.json` の値が食い違うときは、指定した値が優先される。
 2つの値は指定したときだけ `fetch-log.jsonl` の該当の行に `origin` と `published` として入る。
-`report.py` は、抜き書きのページ（`report.html`）の引用の下に、origin を「一次出典」として表示する。
+`to_inbox.py` は、調査メモの引用の出所に、origin を「一次出典」として載せる。
 origin が「不明」なら「一次出典: 不明」と表示し、元のページと同じ URL のときは何も表示しない。
 `extracts.json` の引用に `origin` を書いたときは、`fetch-log.jsonl` の origin より優先される。
-公開日は `report.html` には表示されず、4節の鮮度確認で親が `fetch-log.jsonl` から読む。
+公開日は、書き出した原文の frontmatter に `published_at` として入る。4節の鮮度確認では、親が `fetch-log.jsonl` から読む。
 
 同じ一次資料を引き写した資料は、何本あっても1つの出典系統として数える。
 複数の資料が同じことを言っていることを根拠の厚みとして示すときは、資料の本数ではなく、origin が異なる出典系統の数で数える。
@@ -89,7 +89,7 @@ origin が「不明」の資料は、独立した出典系統とは数えず、�
 
 `deadends` の `where` は必須で、`query` と `note` は省略できる。
 `route` や `deadends` の形が誤っていると、`digest.py add` は理由を標準エラーへ出して終了コード 1 で止まり、その回の記録を1件も保存しない。
-`digest.html` では、検索語の横にルートが表示され、調査記録の末尾に「見つからなかった場所（行き止まり）」の一覧が表示される。
+調査メモには、行き止まりの一覧が「探したが見つからなかった場所」として載る。
 
 親は次の周の前に `queries.jsonl` の `deadends` を読み、6節の雛形の項目「すでに探した場所と、無かったもの」に書き写す。
 この引き継ぎを自動で行うスクリプトは無い。

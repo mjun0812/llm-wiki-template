@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""抜き書き（extracts.json）を、原文どおりか確かめてから読むためのページ（report.html）にする。
+"""抜き書き（extracts.json）が原文どおりかを確かめる。inbox への書き出しは to_inbox.py が受け持つ。
 
 原文を40本落としても、英語の PDF や1時間の字幕のままでは読まれずに終わる。
 かといってエージェントが要約すると「早すぎる閉じ」に戻る。間を取るのが Ellis の
@@ -7,36 +7,31 @@ extracting＝抜き書き。論点ごとに原文をそのまま切り出して�
 見出し・「見つからなかった」・英語の訳だけにする。
 
 言い換えが紛れ込まないよう、抜き書きの文が原文の指定の行にそのまま在るかを機械で確かめる。
-1つでも見つからなければ HTML は作らず、どれが合わないかを出して止まる。
+1つでも見つからなければ、どれが合わないかを出して終了コード 1 で終わる。
 
 使い方:
-    report.py <topic_dir>         … <topic_dir>/extracts.json → <topic_dir>/report.html
-    report.py <topic_dir> --check … 照合だけして HTML は作らない
+    report.py <topic_dir> [--strict-paper-check]
 
-extracts.json の形（例はリポジトリの examples/demo/extracts.json）:
+extracts.json の形:
     {"title", "question", "stopped",
      "claims": [{"claim", "status": "根拠あり|一部のみ|根拠なし", "note"?,
                  "quotes": [{"file", "line", "end"?, "text", "ja"?, "mark"?, "context_note"?, "url"?, "origin"?}]}],
      "disagreements"?: [{"topic", "quotes": [{..., "who"}]}],
      "unreached"?: ["..."]}
-引用の元のページへのリンクは "url" か、無ければ map.md の「原文（sources/）」の表の「元の URL」か取得の記録（fetch-log.jsonl）から付ける。
-二次資料から辿った一次出典は "origin"（http(s) の URL か「不明」）か、無ければ取得の記録の origin から、引用の下に添える。
+引用の元のページへのリンクは "url" か、無ければ map.md の「原文（sources/）」の表の「元の URL」か取得の記録（fetch-log.jsonl）から引く。
+二次資料から辿った一次出典は "origin"（http(s) の URL か「不明」）か、無ければ取得の記録の origin から引く。
 """
 
 import fnmatch
-import html
 import json
-import os
 import re
 import sys
-import tempfile
 import unicodedata
 from functools import lru_cache
 from pathlib import Path, PureWindowsPath
 from urllib.parse import urlsplit
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import skin  # noqa: E402  見た目（コルク板と象牙の紙）と色は skin.py・palette.py の1か所に置く
 import _core  # noqa: E402  抜き書きの照合・出典の正規化は他のスクリプトと共有する
 import paper_check  # noqa: E402  論文データ整合性ステータス（paper-checks.json）を引用欄へ表示する
 
@@ -84,10 +79,6 @@ def _in_order(pieces: list[str], region: str) -> bool:
 def _after_minus(region: str, at: int) -> bool:
     """region の at の直前（空白を除く）が負号か（_core.after_minus）。"""
     return _core.after_minus(region, at)
-
-
-def esc(s: str) -> str:
-    return html.escape(s, quote=True)
 
 
 # 引用に、元のページへのリンクを付ける（#16・2026-10-25）。元の URL は map.md の「原文（sources/）」の表の「元の URL」の列にある。
@@ -297,20 +288,6 @@ def _same_page(a: str, b: str) -> bool:
         return False
 
 
-def origin_meta_html(origin, page_url: str) -> str:
-    """引用の下に静かに添える「一次出典」。不明なら「一次出典: 不明」、元ページと同じ URL なら何も添えない。"""
-    shown = safe_origin(origin)
-    if not shown:
-        return ""
-    if shown == UNKNOWN_META:
-        return f'<span class="origin">一次出典: {UNKNOWN_META}</span>'
-    if page_url and _same_page(shown, page_url):
-        return ""
-    host = urlsplit(shown).hostname or shown
-    return (f'<span class="origin">一次出典: <a class="src" href="{esc(shown)}" target="_blank" rel="noopener noreferrer">'
-            f'{esc(host)}{OUT_ICON}</a></span>')
-
-
 def source_url(src_dir: Path, file: str) -> str:
     """引用の原文（sources/ からの相対）の元の URL を引く。見つからなければ空。
     map.md の「原文（sources/）」の表を先に見て、無ければ取得の記録（fetch-log.jsonl）を見る。
@@ -342,11 +319,6 @@ def source_url(src_dir: Path, file: str) -> str:
     return log_stem.get(stem, "")
 
 
-# 外へ出るリンクの印。ほかの印と同じく文字ではなく線の絵にする
-OUT_ICON = ('<svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true" fill="none" stroke="currentColor" '
-            'stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>')
-
-
 def _resolve_quote_integrity(
     src_dir: Path, q: dict, *, url: str = "", origin: object = None
 ) -> tuple[dict | None, str | None, str | None]:
@@ -372,173 +344,52 @@ def _resolve_quote_integrity(
     return None, None, None
 
 
-def quote_html(src_dir: Path, q: dict, ctx: list[str], c0: int) -> str:
-    loc = f"{q['file']}:{q['line']}" + (f"-{q['end']}" if q.get("end") else "")
-    hit = range(q["line"], (q.get("end") or q["line"]) + 1)
-    # markdown の空行で間延びするので、空の行は飛ばす（行番号はそのまま残るので位置は追える）
-    # span は display:block なので区切りの改行は入れない（入れると行間が二重になった）
-    ctx_html = "".join(
-        f'<span class="{"hit" if c0 + i in hit else ""}"><b>{c0 + i}</b> {esc(t)}</span>'
-        for i, t in enumerate(ctx) if t.strip())
-    parts = ['<figure class="quote">']
-    if q.get("who"):
-        parts.append(f'<div class="who">{esc(q["who"])}</div>')
-    parts.append(f'<blockquote{skin.lang_attr(q["text"], q.get("lang"))}>{esc(q["text"])}</blockquote>')
-    if q.get("ja"):
-        parts.append(f'<p class="ja"><span class="tag">訳</span>{esc(q["ja"])}</p>')
-    meta = [f'<code>{esc(loc)}</code>']
-    url = link_url(q.get("url")) or source_url(src_dir, q["file"])
-    if url:
-        meta.append(f'<a class="src" href="{esc(url)}" target="_blank" rel="noopener noreferrer">元のページを開く{OUT_ICON}</a>')
-    # 引用に origin があればそれを、無ければ取得の記録のものを使う。どちらも無ければ何も足さない
-    origin = q["origin"] if "origin" in q else source_provenance(src_dir, q["file"]).get("origin")
-    if origin_html := origin_meta_html(origin, url):
-        meta.append(origin_html)
-    entry, _doi, integrity_line = _resolve_quote_integrity(src_dir, q, url=url, origin=origin)
-    if integrity_line:
-        raw_st = entry.get("status") if isinstance(entry, dict) and entry.get("status") else "unchecked"
-        safe_cls = re.sub(r"[^a-z0-9_-]", "", str(raw_st).lower()) or "unchecked"
-        meta.append(f'<span class="integrity st-{safe_cls}">{esc(integrity_line)}</span>')
-    if q.get("mark"):
-        meta.append(f'<span class="mark">{esc(q["mark"])}</span>')
-    if q.get("context_note"):
-        meta.append(f'<span class="cn">{esc(q["context_note"])}</span>')
-    parts.append(f'<figcaption>{" ".join(meta)}</figcaption>')
-    parts.append(f'<details><summary>前後を読む（{c0}〜{c0 + len(ctx) - 1}行）</summary><pre{skin.lang_attr(" ".join(ctx), q.get("lang"))}>{ctx_html}</pre></details>')
-    parts.append("</figure>")
-    return "\n".join(parts)
+def check(topic: Path, data: dict, *, strict_paper_check: bool = False) -> list[str]:
+    """抜き書きを原文と論文データ整合性の記録に照合し、通らない理由を返す。"""
+    src = topic / "sources"
+    groups = [("claims", c) for c in data["claims"]] + [("dis", d) for d in data.get("disagreements", [])]
+    bad, signed_bad = [], False
+    for _, g in groups:
+        for q in g.get("quotes", []):
+            if not verify(src, q)[0]:
+                bad.append(f"原文に見つからない抜き書き（言い換えか、行番号のずれ） {q['file']}:{q['line']}「{q['text'][:40]}…」")
+                signed_bad = signed_bad or any(SIGNED_NUMBER.match(norm(p)) for p in q["text"].split("…"))
+    if bad:
+        return bad + ([MINUS_HINT] if signed_bad else [])  # 行番号のずれや言い換えにまで出すと、原因を取り違える
 
-
-# 地と紙と書体は skin.CSS。ここは抜き書きに固有の部品だけ。論点ごとに1枚の紙（.sheet）に載せる
-CSS = skin.CSS + """
-h1{font-size:1.6rem;margin:0 0 .5rem}
-h2{font-size:1.2rem;margin:0 0 .4rem}
-.lead{color:var(--sub);margin:.2rem 0}
-.status{display:inline-block;font-size:.8rem;padding:.05rem .55rem;border-radius:99px;border:1px solid var(--accent);color:var(--accent);margin-left:.5rem;vertical-align:middle}
-.status.none{border-style:dashed;color:var(--sub);border-color:var(--sub)}
-.note{color:var(--sub);font-size:.95rem}
-.quote{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:1rem 1.1rem;margin:1rem 0}
-blockquote{margin:0;padding-left:.9rem;border-left:3px solid var(--accent);white-space:pre-wrap}
-.who{font-weight:600;margin-bottom:.4rem}
-.ja{margin:.6rem 0 0;color:var(--sub)}
-.tag{font-size:.75rem;border:1px solid var(--sub);border-radius:4px;padding:0 .3rem;margin-right:.4rem}
-figcaption{margin-top:.6rem;font-size:.8rem;color:var(--sub);display:flex;flex-wrap:wrap;gap:.5rem}
-figcaption a.src{display:inline-flex;align-items:center;gap:.25rem;color:inherit;white-space:nowrap}
-figcaption a.src svg{flex:none}
-code{font-family:ui-monospace,"Cascadia Code",monospace;font-size:.78rem}
-.mark{color:var(--accent)}
-.integrity{font-size:.75rem;border:1px solid var(--line);border-radius:4px;padding:0 .35rem}
-.integrity.st-passed{border-color:var(--accent);color:var(--accent)}
-.integrity.st-anomaly_detected{border-color:var(--beni);color:var(--beni);font-weight:600}
-details{margin-top:.5rem;font-size:.8rem}
-summary{cursor:pointer;color:var(--sub)}
-pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:.78rem;line-height:1.6;max-height:22rem;overflow:auto;margin:.4rem 0 0}
-pre span{display:block}
-pre span.hit{background:var(--hit)}
-pre b{display:inline-block;min-width:3em;color:var(--sub);font-weight:400}
-ul.unreached li{margin:.2rem 0}
-footer{margin-top:2rem;font-size:.8rem}
-"""
+    try:
+        for kind, g in groups:
+            supported = kind == "claims" and OLD_STATUS.get(g.get("status"), g.get("status")) == "根拠あり"
+            for q in g.get("quotes", []):
+                url = link_url(q.get("url")) or source_url(src, q["file"])
+                origin = q["origin"] if "origin" in q else source_provenance(src, q["file"]).get("origin")
+                entry, doi, _ = _resolve_quote_integrity(src, q, url=url, origin=origin)
+                if supported and entry is not None and entry.get("status") == paper_check.STATUS_ANOMALY:
+                    bad.append("データ整合性に異常がある論文を『根拠あり』の根拠には使えない（該当 claim を除外するか『一部のみ』『根拠なし』へ格下げする） "
+                               f"{g.get('claim', '')}: {q['file']} ({paper_check.format_integrity_line(entry)})")
+                if strict_paper_check and doi and (entry is None or entry.get("status") not in paper_check.VALID_DECIDED_STATUSES):
+                    bad.append(f"未確認の DOI 論文が含まれている（--strict-paper-check） {q['file']}: DOI {doi}")
+    except (paper_check.CheckUsageError, OSError) as exc:
+        bad.append(f"paper-checks.json を読めない: {exc}")
+    return bad
 
 
 def main() -> int:
     raw_args = sys.argv[1:]
     pos_args = [a for a in raw_args if not a.startswith("-")]
     flags = [a for a in raw_args if a.startswith("-")]
-    unknown = [f for f in flags if f not in ("--check", "--strict-paper-check")]
-    if len(pos_args) != 1 or unknown:
+    if len(pos_args) != 1 or any(f != "--strict-paper-check" for f in flags):
         print(__doc__, file=sys.stderr)
         return 2
     topic = Path(pos_args[0]).expanduser()
-    check_only = "--check" in flags
-    strict_paper_check = "--strict-paper-check" in flags
     data = json.loads((topic / "extracts.json").read_text(encoding="utf-8"))
-    src = topic / "sources"
-
-    bad, rendered, signed_bad = [], {}, False
-    groups = [("claims", c) for c in data["claims"]] + [("dis", d) for d in data.get("disagreements", [])]
-    for _, g in groups:
-        for q in g.get("quotes", []):
-            ok, ctx, c0, _ = verify(src, q)
-            if not ok:
-                bad.append(f"{q['file']}:{q['line']}  「{q['text'][:40]}…」")
-                signed_bad = signed_bad or any(SIGNED_NUMBER.match(norm(p)) for p in q["text"].split("…"))
-            rendered[id(q)] = (ctx, c0)
+    bad = check(topic, data, strict_paper_check=bool(flags))
     if bad:
-        print("原文に見つからない抜き書きがある（言い換えか、行番号のずれ）:")
+        print("抜き書きの照合に通らない:")
         print("\n".join("  " + b for b in bad))
-        if signed_bad:  # 行番号のずれや言い換えで落ちたときにまで出すと、原因を取り違える
-            print(MINUS_HINT)
         return 1
-
-    try:
-        anomaly_blocks: list[str] = []
-        unchecked_blocks: list[str] = []
-        for kind, g in groups:
-            c_status = OLD_STATUS.get(g.get("status"), g.get("status")) if kind == "claims" else None
-            for q in g.get("quotes", []):
-                url = link_url(q.get("url")) or source_url(src, q["file"])
-                origin = q["origin"] if "origin" in q else source_provenance(src, q["file"]).get("origin")
-                entry, doi, _ = _resolve_quote_integrity(src, q, url=url, origin=origin)
-                if kind == "claims" and c_status == "根拠あり" and entry is not None and entry.get("status") == paper_check.STATUS_ANOMALY:
-                    anomaly_blocks.append(f"{g.get('claim', '')}: {q['file']} ({paper_check.format_integrity_line(entry)})")
-                if strict_paper_check and doi and (entry is None or entry.get("status") not in paper_check.VALID_DECIDED_STATUSES):
-                    unchecked_blocks.append(f"{q['file']}: DOI {doi}")
-    except (paper_check.CheckUsageError, OSError) as exc:
-        print(f"paper-checks.json を読めない: {exc}", file=sys.stderr)
-        return 1
-    if anomaly_blocks:
-        print("データ整合性に異常がある論文を『根拠あり』の根拠には使えない（該当 claim を除外するか『一部のみ』『根拠なし』へ格下げする）:")
-        print("\n".join("  " + b for b in anomaly_blocks))
-        return 1
-    if unchecked_blocks:
-        print("未確認の DOI 論文が含まれている（--strict-paper-check）:")
-        print("\n".join("  " + b for b in unchecked_blocks))
-        return 1
-
-    total = sum(len(g.get("quotes", [])) for _, g in groups)
+    total = sum(len(g.get("quotes", [])) for g in data["claims"] + data.get("disagreements", []))
     print(f"照合 OK: 抜き書き {total} 件がすべて原文のとおり")
-    if check_only:
-        return 0
-
-    # 冒頭と、論点ごとに1枚ずつの紙にする
-    body = ['<section class="sheet">', f"<h1>{esc(data['title'])}</h1>",
-            f'<p class="lead">調べたこと: {esc(data["question"])}</p>',
-            f'<p class="lead">調査を区切った理由: {esc(data["stopped"])}</p>',
-            "</section>"]
-    for c in data["claims"]:
-        status = OLD_STATUS.get(c["status"], c["status"])
-        cls = "status none" if status == "根拠なし" else "status"
-        body.append(f'<section class="sheet"><h2>{esc(c["claim"])}<span class="{cls}">{esc(status)}</span></h2>')
-        if c.get("note"):
-            body.append(f'<p class="note">{esc(c["note"])}</p>')
-        for q in c.get("quotes", []):
-            ctx, c0 = rendered[id(q)]
-            body.append(quote_html(src, q, ctx, c0))
-        body.append("</section>")
-    for d in data.get("disagreements", []):
-        body.append(f'<section class="sheet"><h2>食い違い: {esc(d["topic"])}</h2>')
-        for q in d.get("quotes", []):
-            ctx, c0 = rendered[id(q)]
-            body.append(quote_html(src, q, ctx, c0))
-        body.append("</section>")
-    if data.get("unreached"):
-        body.append('<section class="sheet"><h2>届かなかったもの</h2><ul class="unreached">'
-                    + "".join(f"<li>{esc(u)}</li>" for u in data["unreached"]) + "</ul></section>")
-    # 絶対パスはページを人に渡すと手元のユーザー名を漏らすので、ページからの相対で書く
-    body.append(f'<footer>imozuru の抜き書き・原文はこのページと同じ場所の {esc(src.name)}/</footer>')
-
-    page = skin.page(f"{data['title']} 抜き書き", "\n".join(body), extra_head=f"<style>{CSS}</style>")
-    out = topic / "report.html"
-    # 同じ場所に排他的に作り、仕込まれたリンクを踏まず、途中で止まっても前のページを残す
-    fd, tmp = tempfile.mkstemp(prefix=".report.html.", suffix=".tmp", dir=out.parent)
-    try:
-        with os.fdopen(fd, "w", encoding="utf-8") as f:
-            f.write(page)
-        os.replace(tmp, out)
-    finally:
-        Path(tmp).unlink(missing_ok=True)
-    print(f"→ {out}")
     return 0
 
 

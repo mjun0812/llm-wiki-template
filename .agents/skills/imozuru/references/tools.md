@@ -11,7 +11,7 @@
 - [scholar.py（複数オープン学術DB横断検索）と chain.py との使い分け](#scholarpy複数オープン学術db横断検索と-chainpy-との使い分け)
 - [biblio.py（BibTeX / RIS・PRISMA-S 探索記録・ペイウォールキュー）](#bibliopybibtex--risprisma-s-探索記録ペイウォールキュー)
 - [access.py（オプトイン: 公式 TDM API・機関ログイン済み専用ブラウザ取得）](#accesspyオプトイン-公式-tdm-api機関ログイン済み専用ブラウザ取得)
-- [report.py / digest.py / dashboard.py / watch.py](#reportpy--digestpy--dashboardpy--watchpy)
+- [report.py / digest.py / to_inbox.py / dashboard.py / watch.py](#reportpy--digestpy--to_inboxpy--dashboardpy--watchpy)
 - [Gear 2・3 のスクリプトの一覧](#gear-23-のスクリプトの一覧)
 
 ---
@@ -157,17 +157,17 @@
 
 ---
 
-## report.py / digest.py / dashboard.py / watch.py
+## report.py / digest.py / to_inbox.py / dashboard.py / watch.py
 
-- `scripts/report.py <topic_dir> [--check] [--strict-paper-check]`: `extracts.json` の抜き書きを原文と照合し、合えば `report.html` にする。`--check` は照合だけ。
-  - 引用の下に一次出典を「一次出典」として表示する。引用の `origin`（`extracts.json`）があればそれを、無ければ `fetch-log.jsonl` の `origin` を使う。表示するのは http(s) の URL か「不明」だけで、「不明」なら「一次出典: 不明」と出し、元のページと同じ URL のときは何も出さない。`published` は読み込むが、ページには表示しない。
+- `scripts/report.py <topic_dir> [--strict-paper-check]`: `extracts.json` の抜き書きを原文と照合する。
 - `scripts/digest.py add <topic_dir> [--round N] [--by 誰]`: 標準入力の JSON（検索語ごとのヒット）を `queries.jsonl` に足す。
   - ヒットに保存されるのは `title`・`url`・`also` だけで、ほかのキーは捨てられる。
   - 記録ごとに、探索ルートの id を文字列で `route` に、探したが無かった場所を `deadends`（`[{"where": "…", "query"?: "…", "note"?: "…"}]`。`where` は必須）に付けられる。指定したときだけ保存し、空白だけの `route` は保存しない。形が誤っていると、理由を標準エラーへ出して終了コード 1 で止まり、その回の記録は1件も保存しない。
-  - `digest.html` には、検索語の横にルートが、調査記録の末尾に「見つからなかった場所（行き止まり）」の一覧が出る。どちらも無い記録では、従来と同じページになる。
-- `scripts/digest.py <topic_dir> [--check] [--strict-paper-check]`: `digest.json` の解説の引用を原文と照合し、合えば検索の記録と合わせて `digest.html` にする。
+- `scripts/digest.py <topic_dir> [--strict-paper-check]`: `digest.json` の解説の引用を原文と照合する。
+- `scripts/to_inbox.py <topic_dir> <inbox_dir> --model <モデル名> [--force]`: 照合をやり直し、調査メモ・Gear 3 の原稿・引用した原文を Markdown で `<inbox_dir>` に書き出す。
+  - 引用の一次出典は、引用の `origin`（`extracts.json`・`digest.json`）があればそれを、無ければ `fetch-log.jsonl` の `origin` を使う。「不明」なら「一次出典: 不明」と書き、元のページと同じ URL のときは何も書かない。
 - `scripts/dashboard.py [research_dir] [--runs runs.md]`: 調査の保存先（既定 `~/research`）を走査して、調べものの履歴のページ `index.html` を作る。ホームには区切った理由・原文を取得した媒体・たどった周の数の集計を表示し、左の一覧から各調査の詳細（論点・周・原文・文書へのリンク）を開ける。数字はフォルダの記録から数え、記録の無い所は「記録なし」と出す。文書の欄には、各調査に `insight.html`（洞察レポート。先頭に並ぶ）と `insight.md` があればそれも出し、束（`--bundle`）と配信（`--serve`）の対象にも入る。
-- `scripts/dashboard.py [research_dir] --bundle <dir>`: 履歴のページと各調査の文書（洞察レポート `insight.html`・`insight.md`、詳細レポート、抜き書き、`prisma-s.md`、`map.md`、`log.md`）だけを `<dir>` に写す。原文（`sources/`）や内部台帳（`candidates.jsonl`・`paywall-queue.json`・`access-config.json`）は写さない。入れたファイルの一覧を出す。出力した束（バンドル）には原文からの引用が入るため、公開の場所へは置かない。スマホで見る載せ方は検討中（下書き）。
+- `scripts/dashboard.py [research_dir] --bundle <dir>`: 履歴のページと各調査の文書（洞察レポート `insight.html`・`insight.md`、`prisma-s.md`、`map.md`、`log.md`）だけを `<dir>` に写す。原文（`sources/`）や内部台帳（`candidates.jsonl`・`paywall-queue.json`・`access-config.json`）は写さない。入れたファイルの一覧を出す。出力した束（バンドル）には原文からの引用が入るため、公開の場所へは置かない。スマホで見る載せ方は検討中（下書き）。
 - `scripts/watch.py add|list|check`: RSS / Atom フィードを監視し、前回からの新着を出す。検索を使わないため費用はかからず結果も揺れない。`DOCTYPE`・`ENTITY` を含むフィードは安全のため読まない。フィードの指定先（URL 等）にタブや改行が含まれる場合は追加しない。
 
 ---
