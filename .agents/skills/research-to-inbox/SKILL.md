@@ -13,8 +13,8 @@ description: ユーザーが与えたテーマについて、モデルの事前�
 
 ## 併用するSkill
 
-メモ本文を書く前に、local skill の `japanese-tech-writing` と `stop-ai-slop-jp` を読む。
-これらのskillが環境に無い場合は、この節をスキップし、後述の本文方針に従って書く。
+メモ本文を書く前に`.agents/skills/japanese-writing/SKILL.md`を読み、調査メモの段落構成と解説の書き方に従う。
+引用番号と参照一覧は手順6に従う。
 
 ## ルール
 

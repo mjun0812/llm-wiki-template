@@ -3,8 +3,12 @@ node = "26"
 python = "3.14"
 prek = "0.5.10"
 "npm:oxfmt" = "0.77.0"
+"npm:skills" = "1.12.2"
 
 [env]
 # グローバルなmise設定が別の仮想環境をPATHの先頭に足していても、
 # python3がここで固定した版を指すようにする
 _.python.venv = { path = ".venv", create = true }
+
+[tasks.install-skills]
+run = "skills install --frozen-lockfile --agent codex"

@@ -14,9 +14,9 @@ description: wiki/ 以下の既存Wikiの出典、鮮度、矛盾を監査し、
 
 ## 併用するSkill
 
-`wiki/` の本文を作成・更新する前に、local skill の `japanese-tech-writing` と `stop-ai-slop-jp` を読む。
-最終本文は、日本語の技術文書として読みやすく、AI臭の少ない文章に整える。
-これらのskillが環境に無い場合は、この節をスキップし、手順3の本文方針に従って直す。
+Wiki本文を編集する前に`.agents/skills/japanese-writing/SKILL.md`を読む。
+新しく書く節には「執筆」、既存の節の推敲には「修正」の手順を使う。
+対象の節にある出典、適用条件、未確認事項は残す。
 
 ## ルール
 

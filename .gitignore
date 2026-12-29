@@ -390,3 +390,7 @@ $RECYCLE.BIN/
 
 ### Node ###
 node_modules/
+
+# skills:start
+/.agents/skills/japanese-writing
+# skills:end

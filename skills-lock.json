@@ -1,0 +1,12 @@
+{
+  "skills": {
+    "japanese-writing": {
+      "commit": "299b81ec80104a157983944b757f60a8f9a07406",
+      "computedHash": "377986850a20d40ac204c7bfabeaf5ff969dfe93cad779c277a89cd7f4092ceb",
+      "skillPath": "skills/writing/japanese-writing/SKILL.md",
+      "source": "mjun0812/skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

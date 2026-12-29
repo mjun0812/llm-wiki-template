@@ -34,7 +34,14 @@
 - `wiki-maintenance` — 既存wikiの整理、統合、推敲
 - `html-maintenance` — 既存HTMLページの陳腐化検出、再生成、索引整理
 - `source-maintenance` — sources配下の配置とfrontmatterの点検
-- `japanese-tech-writing` / `stop-ai-slop-jp` — wiki本文の文章規範
+- [`japanese-writing`](https://github.com/mjun0812/skills/tree/main/skills/writing/japanese-writing)はWiki本文や調査メモの執筆と推敲に使う
+
+`japanese-writing`は`mjun0812/skills`から取得する。
+`skills-lock.json`で取得元のコミットと内容のハッシュを固定し、スキル本体はGitの管理対象から外している。
+
+新しいworktreeを作ったときや`skills-lock.json`が変わったときは`mise run install-skills`を実行する。
+CodexとClaude Codeは`.agents/skills/japanese-writing/`に復元した同じファイルを読む。
+更新するときは`mise exec -- skills update -p japanese-writing`を実行し、`skills-lock.json`の差分を確認してコミットする。
 
 ## Scripts
 
@@ -97,11 +104,12 @@
 ## Setup
 
 1. このテンプレートから新規リポジトリを作成する。
-2. Node、Python、oxfmt、prekの版は `mise.toml` で固定している。リポジトリ直下で、miseで指定したツールを入れ、Nodeの依存とpre-commit hookを導入する。
+2. Node、Python、oxfmt、prek、skills CLIの版は`mise.toml`で固定している。リポジトリ直下でツールとNodeの依存を入れ、スキルを復元してpre-commit hookを導入する。
 
 ```sh
 mise install
 npm install
+mise run install-skills
 mise exec -- prek install
 ```
 
