@@ -21,7 +21,8 @@
 - `wiki/changelog.md` は最新の履歴が一番上に来るように追記する。
 - 新規Markdownを作る場合は、用途に合う `_template/` 以下のテンプレートを使う。
 - 初回と`skills-lock.json`の変更後は作業するworktreeで`mise run install-skills`を実行し、`mjun-research`と`japanese-writing`を復元する。
-- 複数の公開資料を調べて回答するときは`.agents/skills/mjun-research/SKILL.md`に従う。調査メモの作成を依頼されたら、必ず`research-to-inbox`を使う。このスキルが`mjun-research`の手順で調べ、メモを`inbox/`に保存する。
+- 調査メモの作成を依頼されたら、計画だけの場合も最初に`.agents/skills/research-to-inbox/SKILL.md`を読む。調査はこのスキルから`mjun-research`に任せる。計画だけの場合は検索や保存をせず、メモを作成する場合は`inbox/`に保存する。
+- 複数の公開資料を調べて回答だけを返すときは`.agents/skills/mjun-research/SKILL.md`に従う。
 - 公開WebページのURLをメモとして取り込むときは、local skill の `web-to-inbox` を必ず使う。本文抽出とMarkdown化は `scripts/web-to-markdown.mjs` (webforaiベース)が行い、本文の要約・翻訳・推敲はしない。メモは `inbox/` に保存し、以降は通常のinbox処理に乗せる。Web由来のprovenance frontmatter (`source_url` / `canonical_url` / `retrieved_at` / `published_at` / `author` / `extractor`)は `sources/` へ移した後も保持する。
 - このリポジトリのrootで起動したagentが `research-to-inbox` 以外の形で調査した場合(質問への回答、比較検討、Web検索など)は、回答の最後に調査結果を `inbox/` へメモとして書くかをユーザーに提案する。
 - `inbox/` から `sources/` へメモを取り込むときは、local skill の `inbox-to-sources` を必ず使う。ファイル名規約(`YYYY-MM-DD_slug.md`)、frontmatter整備、`scripts/check_sources.py` での検証はそこに集約してある。
