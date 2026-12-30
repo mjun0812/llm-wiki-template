@@ -6,6 +6,13 @@
       "skillPath": "skills/writing/japanese-writing/SKILL.md",
       "source": "mjun0812/skills",
       "sourceType": "github"
+    },
+    "mjun-research": {
+      "commit": "0e945f627cc0133e5929a0c912689d6d35b9fe1f",
+      "computedHash": "1b400d80ca3329593d9a4a4e84fb4150b419bd7be5fd445c23447ac1d84e9d03",
+      "skillPath": "skills/research/mjun-research/SKILL.md",
+      "source": "mjun0812/skills",
+      "sourceType": "github"
     }
   },
   "version": 2

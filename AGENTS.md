@@ -20,12 +20,13 @@
 - 取り込み時は `wiki/index.md` と `wiki/changelog.md` を更新する。
 - `wiki/changelog.md` は最新の履歴が一番上に来るように追記する。
 - 新規Markdownを作る場合は、用途に合う `_template/` 以下のテンプレートを使う。
-- ユーザーが与えたテーマを調べて調査メモを作るときは、local skill の `research-to-inbox` を必ず使う。メモは `inbox/` に保存し、以降は通常のinbox処理に乗せる。
+- 初回と`skills-lock.json`の変更後は作業するworktreeで`mise run install-skills`を実行し、`mjun-research`と`japanese-writing`を復元する。
+- 複数の公開資料を調べて回答するときは`.agents/skills/mjun-research/SKILL.md`に従う。調査メモの作成を依頼されたら、必ず`research-to-inbox`を使う。このスキルが`mjun-research`の手順で調べ、メモを`inbox/`に保存する。
 - 公開WebページのURLをメモとして取り込むときは、local skill の `web-to-inbox` を必ず使う。本文抽出とMarkdown化は `scripts/web-to-markdown.mjs` (webforaiベース)が行い、本文の要約・翻訳・推敲はしない。メモは `inbox/` に保存し、以降は通常のinbox処理に乗せる。Web由来のprovenance frontmatter (`source_url` / `canonical_url` / `retrieved_at` / `published_at` / `author` / `extractor`)は `sources/` へ移した後も保持する。
 - このリポジトリのrootで起動したagentが `research-to-inbox` 以外の形で調査した場合(質問への回答、比較検討、Web検索など)は、回答の最後に調査結果を `inbox/` へメモとして書くかをユーザーに提案する。
 - `inbox/` から `sources/` へメモを取り込むときは、local skill の `inbox-to-sources` を必ず使う。ファイル名規約(`YYYY-MM-DD_slug.md`)、frontmatter整備、`scripts/check_sources.py` での検証はそこに集約してある。
 - `sources/` から `wiki/` を更新するときは、local skill の `source-to-wiki` を必ず使う。原資料は編集せず、Wiki本文、関連リンク、`wiki/index.md`、`wiki/changelog.md` の更新に集中する。
-- Wiki本文や調査メモの執筆と推敲には`japanese-writing`を使う。初回と`skills-lock.json`の変更後は作業するworktreeで`mise run install-skills`を実行して指定の版を復元する。`.agents/skills/japanese-writing/SKILL.md`を読み、文書の種類に合う規範を適用する。
+- Wiki本文や調査メモの執筆と推敲には`japanese-writing`を使う。`.agents/skills/japanese-writing/SKILL.md`を読み、文書の種類に合う規範を適用する。
 - HTML版wikiページを作るときは、local skill の `source-to-html` を必ず使う。対象未指定なら `scripts/check_html.py --candidates` の基準(参照sources件数・本文合計サイズ)で自動選定し、基準を満たすテーマを生成・再生成する。テンプレート、由来meta、検証はそこに集約してある。
 - `html/` 配下の点検・再生成・削除は、local skill の `html-maintenance` を必ず使う。HTMLページは手修正せず、更新はページ丸ごと再生成する。
 - HTML版wikiに新しい知識・結論を直接書かない。統合的な結論は `wiki/` の記述に従い、矛盾させない。

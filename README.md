@@ -26,7 +26,7 @@
 
 ## Skills
 
-- `research-to-inbox` — 与えたテーマをdeep researchして調査メモをinboxに作る
+- `research-to-inbox`は`mjun-research`で調べた内容を出典付きのメモにまとめ、`inbox/`に保存する。`--dry-run`では調査計画だけを返す。検索や保存はしない。
 - `web-to-inbox` — 公開WebページのURLを `scripts/web-to-markdown.mjs` でMarkdown化してinboxに保存する
 - `inbox-to-sources` — inboxのメモをsourcesへ取り込む
 - `source-to-wiki` — sourcesの原資料からwikiを更新する
@@ -34,14 +34,15 @@
 - `wiki-maintenance` — 既存wikiの整理、統合、推敲
 - `html-maintenance` — 既存HTMLページの陳腐化検出、再生成、索引整理
 - `source-maintenance` — sources配下の配置とfrontmatterの点検
+- [`mjun-research`](https://github.com/mjun0812/skills/tree/main/skills/research/mjun-research)は公開資料の調査と検証に使う。単独で使うと、調査結果を回答として返す。
 - [`japanese-writing`](https://github.com/mjun0812/skills/tree/main/skills/writing/japanese-writing)はWiki本文や調査メモの執筆と推敲に使う
 
-`japanese-writing`は`mjun0812/skills`から取得する。
+`mjun-research`と`japanese-writing`は[mjun0812/skills](https://github.com/mjun0812/skills)から購読する。
 `skills-lock.json`で取得元のコミットと内容のハッシュを固定し、スキル本体はGitの管理対象から外している。
 
 新しいworktreeを作ったときや`skills-lock.json`が変わったときは`mise run install-skills`を実行する。
-CodexとClaude Codeは`.agents/skills/japanese-writing/`に復元した同じファイルを読む。
-更新するときは`mise exec -- skills update -p japanese-writing`を実行し、`skills-lock.json`の差分を確認してコミットする。
+CodexとClaude Codeは`.agents/skills/`に復元した同じファイルを読む。
+更新するときは`mise exec -- skills update -p <スキル名>`を実行し、`skills-lock.json`の差分を確認してコミットする。
 
 ## Scripts
 
