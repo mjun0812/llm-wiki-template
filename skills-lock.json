@@ -13,6 +13,13 @@
       "skillPath": "skills/research/mjun-research/SKILL.md",
       "source": "mjun0812/skills",
       "sourceType": "github"
+    },
+    "wiki-eval": {
+      "commit": "ca0909f53e75d0580de21285985beede4d8869ad",
+      "computedHash": "a4d7b7a806d12275fc973ca1ca3c0ad846a100947f4b5ac04fc7ec232710857f",
+      "skillPath": "skills/research/wiki-eval/SKILL.md",
+      "source": "mjun0812/skills",
+      "sourceType": "github"
     }
   },
   "version": 2

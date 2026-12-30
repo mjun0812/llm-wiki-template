@@ -32,17 +32,24 @@
 - `source-to-wiki` — sourcesの原資料からwikiを更新する
 - `source-to-html` — sourcesとwikiからリッチ表現のHTML版wikiページを生成する (対象未指定なら基準を満たすテーマを自動選定)
 - `wiki-maintenance` — 既存wikiの整理、統合、推敲
+- [`wiki-eval`](https://github.com/mjun0812/skills/tree/main/skills/research/wiki-eval)はWikiを使った質問応答を評価する。検索結果、出典、複数ページの情報のまとめ方、根拠が足りないときの回答を採点する。
 - `html-maintenance` — 既存HTMLページの陳腐化検出、再生成、索引整理
 - `source-maintenance` — sources配下の配置とfrontmatterの点検
+- `template-sync`は元のテンプレートの更新を確認し、選んだ変更をファイル単位で取り込む。`--dry-run`では更新候補を表示する。
 - [`mjun-research`](https://github.com/mjun0812/skills/tree/main/skills/research/mjun-research)は公開資料の調査と検証に使う。単独で使うと、調査結果を回答として返す。
 - [`japanese-writing`](https://github.com/mjun0812/skills/tree/main/skills/writing/japanese-writing)はWiki本文や調査メモの執筆と推敲に使う
 
-`mjun-research`と`japanese-writing`は[mjun0812/skills](https://github.com/mjun0812/skills)から購読する。
+`mjun-research`、`japanese-writing`、`wiki-eval`は[mjun0812/skills](https://github.com/mjun0812/skills)から購読する。
 `skills-lock.json`で取得元のコミットと内容のハッシュを固定し、スキル本体はGitの管理対象から外している。
 
 新しいworktreeを作ったときや`skills-lock.json`が変わったときは`mise run install-skills`を実行する。
 CodexとClaude Codeは`.agents/skills/`に復元した同じファイルを読む。
-更新するときは`mise exec -- skills update -p <スキル名>`を実行し、`skills-lock.json`の差分を確認してコミットする。
+手動で更新するときは`mise exec -- skills update -p <スキル名>`を実行し、`skills-lock.json`の差分を確認してコミットする。
+
+[Update subscribed skills](.github/workflows/update-skills.yml)が毎週月曜の6時17分(JST)に購読中のスキルを確認する。既定ブランチから手動でも実行できる。
+PRの対象は`skills-lock.json`の差分だけとする。更新があればPRを作成し、同じPRが開いていれば更新する。マージは手動で行う。
+
+PRを自動作成するには、GitHubのSettings → Actions → General → Workflow permissionsで「Allow GitHub Actions to create and approve pull requests」を有効にする。
 
 ## Scripts
 

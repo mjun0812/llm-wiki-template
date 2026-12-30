@@ -394,4 +394,5 @@ node_modules/
 # skills:start
 /.agents/skills/japanese-writing
 /.agents/skills/mjun-research
+/.agents/skills/wiki-eval
 # skills:end

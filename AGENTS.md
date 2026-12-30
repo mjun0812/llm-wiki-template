@@ -20,7 +20,8 @@
 - 取り込み時は `wiki/index.md` と `wiki/changelog.md` を更新する。
 - `wiki/changelog.md` は最新の履歴が一番上に来るように追記する。
 - 新規Markdownを作る場合は、用途に合う `_template/` 以下のテンプレートを使う。
-- 初回と`skills-lock.json`の変更後は作業するworktreeで`mise run install-skills`を実行し、`mjun-research`と`japanese-writing`を復元する。
+- 初回と`skills-lock.json`の変更後は作業するworktreeで`mise run install-skills`を実行し、`mjun-research`、`japanese-writing`、`wiki-eval`を復元する。
+- Wikiの質問応答を評価するときは`.agents/skills/wiki-eval/SKILL.md`に従う。回答を集めるセッションには「メモの検索」の手順を伝え、`wiki/`のMarkdownを評価対象、`sources/`のMarkdownを原資料として指定する。
 - 調査メモの作成を依頼されたら、計画だけの場合も最初に`.agents/skills/research-to-inbox/SKILL.md`を読む。調査はこのスキルから`mjun-research`に任せる。計画だけの場合は検索や保存をせず、メモを作成する場合は`inbox/`に保存する。
 - 複数の公開資料を調べて回答だけを返すときは`.agents/skills/mjun-research/SKILL.md`に従う。
 - 公開WebページのURLをメモとして取り込むときは、local skill の `web-to-inbox` を必ず使う。本文抽出とMarkdown化は `scripts/web-to-markdown.mjs` (webforaiベース)が行い、本文の要約・翻訳・推敲はしない。メモは `inbox/` に保存し、以降は通常のinbox処理に乗せる。Web由来のprovenance frontmatter (`source_url` / `canonical_url` / `retrieved_at` / `published_at` / `author` / `extractor`)は `sources/` へ移した後も保持する。
