@@ -13,9 +13,8 @@ description: sources/ にある原資料を読み、wiki/ 以下の日本語Wiki
 
 ## 併用するSkill
 
-`wiki/` の本文を書く・更新する前に、local skill の `japanese-tech-writing` と `stop-ai-slop-jp` を読む。
-最終本文は、日本語の技術文書として読みやすく、AI臭の少ない文章に整える。
-これらのskillが環境に無い場合は、この節をスキップし、後述の本文方針に従って書く。
+Wiki本文を書く前に`.agents/skills/japanese-writing/SKILL.md`を読む。
+手順や設定を調べる節には「reference」、判断の理由や仕組みを説明する節には「解説」の規範を適用する。
 
 ## ルール
 

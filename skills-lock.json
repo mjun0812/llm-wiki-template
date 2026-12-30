@@ -1,0 +1,19 @@
+{
+  "skills": {
+    "japanese-writing": {
+      "commit": "299b81ec80104a157983944b757f60a8f9a07406",
+      "computedHash": "377986850a20d40ac204c7bfabeaf5ff969dfe93cad779c277a89cd7f4092ceb",
+      "skillPath": "skills/writing/japanese-writing/SKILL.md",
+      "source": "mjun0812/skills",
+      "sourceType": "github"
+    },
+    "mjun-research": {
+      "commit": "0e945f627cc0133e5929a0c912689d6d35b9fe1f",
+      "computedHash": "1b400d80ca3329593d9a4a4e84fb4150b419bd7be5fd445c23447ac1d84e9d03",
+      "skillPath": "skills/research/mjun-research/SKILL.md",
+      "source": "mjun0812/skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
